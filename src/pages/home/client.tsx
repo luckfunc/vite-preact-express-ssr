@@ -1,4 +1,4 @@
-import { hydrateIslands } from '../../client/islands.js';
-import { counterIsland } from './counter.js';
+import { hydrateIslands } from '../../runtime/hydrate.js';
+import { counterIsland } from './islands/Counter/index.js';
 
 hydrateIslands([counterIsland]);

@@ -1,6 +1,6 @@
 import type { FunctionComponent } from 'react';
 import { hydrateRoot } from 'react-dom/client';
-import type { IslandDefinition } from '../islands/definition.js';
+import type { IslandDefinition } from './define-island.js';
 
 export function hydrateIslands(definitions: readonly IslandDefinition<never>[]) {
   const components = new Map(definitions.map(({ name, Component }) => [name, Component] as const));

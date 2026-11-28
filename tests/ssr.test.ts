@@ -89,7 +89,7 @@ for (const mode of ['development', 'production'] as const) {
         }
       }
       if (url === '/') {
-        assert.match(html, /data-island="counter"/);
+        assert.match(html, /data-island="home-counter"/);
         assert.match(html, /<button type="button">Count: (?:<!-- -->)?0<\/button>/);
         assert.match(html, /data-island-props="">\{"initialCount":0\}<\/script>/);
         const script = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].at(-1)?.[1];

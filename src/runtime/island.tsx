@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import { renderToString } from 'react-dom/server';
-import type { IslandDefinition } from '../islands/definition.js';
+import type { IslandDefinition } from './define-island.js';
 
 export function Island<Props extends object>({
   of: { name, Component },
