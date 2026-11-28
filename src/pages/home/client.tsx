@@ -1,6 +1,4 @@
-import { hydrateRoot } from 'react-dom/client';
-import Home from './index'; // 你的页面组件
-import { getSsrProps } from '@utils';
-import { HomeProps } from '@types';
+import { hydrateIslands } from '../../client/islands.js';
+import { counterIsland } from './counter.js';
 
-hydrateRoot(document.getElementById('root')!, <Home {...getSsrProps<HomeProps>()} />);
+hydrateIslands([counterIsland]);

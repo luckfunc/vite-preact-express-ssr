@@ -14,7 +14,9 @@ export default function ContactPage() {
             <strong>Phone:</strong> <span>+1 (234) 567-890</span>
           </div>
         </div>
-        <a href="/" className="home-link">Go back to Home</a>
+        <a href="/" className="home-link">
+          Go back to Home
+        </a>
       </div>
     </div>
   );

@@ -1,6 +1,2 @@
-import { hydrateRoot } from 'react-dom/client';
-import Contact from './index';
-import { getSsrProps } from '@utils';
-import { ContactProps } from '@types';
-
-hydrateRoot(document.getElementById('root')!, <Contact {...getSsrProps<ContactProps>()} />);
+// Static page: this entry is only used to emit the page's CSS.
+export {};

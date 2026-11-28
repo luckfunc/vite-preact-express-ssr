@@ -1,6 +1,2 @@
-import { hydrateRoot } from 'react-dom/client';
-import About from './index';
-import { getSsrProps } from '@utils';
-import { AboutProps } from '@types';
-
-hydrateRoot(document.getElementById('root')!, <About {...getSsrProps<AboutProps>()} />);
+// Static page: this entry is only used to emit the page's CSS.
+export {};

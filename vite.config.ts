@@ -1,34 +1,22 @@
-// vite.config.ts
-import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
-import path from 'path';
+import { defineConfig } from 'vite';
+import { outputDirectories, pages } from './pages.config.ts';
+import { pageAssets } from './tooling/vite/page-assets.ts';
 
-export default defineConfig({
-  plugins: [react()],
+export default defineConfig(({ isSsrBuild }) => ({
+  plugins: [react(), pageAssets({ pages, serverDirectory: outputDirectories.server })],
   build: {
-    outDir: 'dist/client',
-    manifest: true, // 生产环境生成 manifest.json
-    rollupOptions: {
-      input: {
-        home: path.resolve(__dirname, 'src/pages/home/client.tsx'),
-        about: path.resolve(__dirname, 'src/pages/about/client.tsx'),
-        contact: path.resolve(__dirname, 'src/pages/contact/client.tsx'),
-      },
-      output: {
-        entryFileNames: 'assets/[name].js', // 可以带 hash 也可以固定
-        chunkFileNames: 'assets/[name].js',
-        assetFileNames: 'assets/[name].[ext]',
-      },
+    outDir: isSsrBuild ? outputDirectories.server : outputDirectories.client,
+    emptyOutDir: true,
+    manifest: true,
+    ssrEmitAssets: true,
+    rolldownOptions: {
+      input: Object.fromEntries(
+        Object.entries(pages).map(([name, entry]) => [
+          name,
+          `.${isSsrBuild ? entry.server : entry.client}`,
+        ]),
+      ),
     },
   },
-  resolve: {
-    alias: {
-      '@pages': path.resolve(__dirname, './src/pages'),
-      '@utils': path.resolve(__dirname, './src/utils'),
-      '@assets': path.resolve(__dirname, './src/assets'),
-    },
-  },
-  ssr: {
-    noExternal: ['react', 'react-dom', 'react-router-dom'],
-  },
-});
+}));

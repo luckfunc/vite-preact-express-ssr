@@ -1,0 +1,35 @@
+import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import type { PageAssets, Seo } from '../../shared/ssr.js';
+import '../assets/css/common.less';
+
+interface DocumentProps {
+  seo: Seo;
+  assets: PageAssets;
+  children: ReactNode;
+}
+
+function Document({ seo, assets, children }: DocumentProps) {
+  return (
+    <html lang="en">
+      <head>
+        <meta charSet="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>{seo.title}</title>
+        <meta name="description" content={seo.description} />
+        {seo.canonical && <link rel="canonical" href={seo.canonical} />}
+        {assets.styles.map((style) => (
+          <link key={style.href} rel="stylesheet" {...style} />
+        ))}
+      </head>
+      <body>
+        <div id="root">{children}</div>
+        {assets.script && <script type="module" src={assets.script} />}
+      </body>
+    </html>
+  );
+}
+
+export function renderDocument(props: DocumentProps) {
+  return `<!doctype html>${renderToString(<Document {...props} />)}`;
+}
