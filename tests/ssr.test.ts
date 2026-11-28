@@ -98,6 +98,11 @@ for (const mode of ['development', 'production'] as const) {
       }
       if (url === '/') {
         assert.match(html, /data-island="home-counter"/);
+        assert.match(pageCss, /\.footer\s*\{/); // Footer is rendered only on the server.
+        if (dev) {
+          const stylesheet = '/src/pages/home/components/footer/style.less?direct';
+          assert.ok(links.some(([, href]) => href === stylesheet));
+        }
         assert.match(html, /<button type="button">Count: 0<\/button>/);
         const data = html.match(
           /<script type="application\/json" data-island-props(?:="")?>([^<]+)<\/script>/,

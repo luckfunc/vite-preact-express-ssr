@@ -51,7 +51,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
         if (!entries) {
           throw new Error(`未知页面：${page}`);
         }
-        return { script: entries.client, styles: await collectPageStyles(vite, entries) };
+        return { script: entries.client, styles: await collectPageStyles(vite, entries.server) };
       },
     },
     async buildStart() {
