@@ -1,9 +1,7 @@
 import { realpathSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { normalizePath, type Plugin, type ViteDevServer } from 'vite';
-import type { PageAssets } from '../../shared/ssr.js';
-import { collectPageStyles } from './dev-styles.js';
+import { normalizePath, type Plugin } from 'vite';
 import { mergeSsrAssets } from './merge-assets.js';
 
 type PageEntries = Record<string, { server: string; client: string }>;
@@ -11,18 +9,13 @@ interface PageAssetsOptions {
   pages: PageEntries;
   serverDirectory: string;
 }
-interface PageAssetsApi {
-  getAssets(page: string): Promise<PageAssets>;
-}
-const pluginName = 'page-assets';
 const metadataFile = '.vite/page-styles.json';
 
 /** Discover styles in the SSR build, then bundle them in the client build. */
-export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugin<PageAssetsApi> {
+export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugin {
   let root: string;
   let ssr: boolean;
   let outputDirectory: string;
-  let vite: ViteDevServer;
   let pageStyles: Record<string, string[]>;
   const clientEntries = new Map<string, string>();
   const injectedStyles = new Set<string>();
@@ -31,7 +24,8 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
   };
 
   return {
-    name: pluginName,
+    name: 'page-assets',
+    apply: 'build',
     enforce: 'pre',
     configResolved(config) {
       root = realpathSync(config.root);
@@ -42,21 +36,8 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
         clientEntries.set(entryPath(entries.client), name);
       }
     },
-    configureServer(server) {
-      vite = server;
-    },
-    api: {
-      async getAssets(page) {
-        const entries = pages[page];
-        if (!entries) {
-          throw new Error(`Unknown page: ${page}`);
-        }
-        return { script: entries.client, styles: await collectPageStyles(vite, entries.server) };
-      },
-    },
     async buildStart() {
-      // The dev server also calls buildStart but does not use build metadata.
-      if (this.environment.mode !== 'build' || ssr) {
+      if (ssr) {
         return;
       }
       pageStyles = JSON.parse(
@@ -70,7 +51,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       }
     },
     moduleParsed(module) {
-      if (this.environment.mode === 'build' && !ssr && injectedStyles.has(module.id)) {
+      if (!ssr && injectedStyles.has(module.id)) {
         // Keep browser styles even when CSS module exports are only used by SSR.
         const info = this.getModuleInfo(module.id);
         if (info) {
@@ -79,7 +60,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       }
     },
     transform(code, id) {
-      if (this.environment.mode !== 'build' || ssr) {
+      if (ssr) {
         return;
       }
       const name = clientEntries.get(id);
@@ -148,14 +129,4 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       },
     },
   };
-}
-
-export function getDevelopmentAssets(vite: ViteDevServer, page: string): Promise<PageAssets> {
-  const plugin = vite.config.plugins.find((plugin): plugin is Plugin<PageAssetsApi> => {
-    return plugin.name === pluginName;
-  });
-  if (!plugin?.api) {
-    throw new Error('The Vite config is missing the pageAssets plugin');
-  }
-  return plugin.api.getAssets(page);
 }
