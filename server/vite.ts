@@ -1,7 +1,7 @@
 import { createServer } from 'vite';
 import { root } from './env.js';
 
-// 只由开发流程加载；导出的实例一定已初始化成功。
+// Only loaded in development; the exported server is ready to use.
 export const vite = await createServer({
   root,
   appType: 'custom',

@@ -17,7 +17,7 @@ interface PageAssetsApi {
 const pluginName = 'page-assets';
 const metadataFile = '.vite/page-styles.json';
 
-/** 组件照常 import 样式；服务端发现依赖，浏览器构建统一负责 CSS 产出。 */
+/** Discover styles in the SSR build, then bundle them in the client build. */
 export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugin<PageAssetsApi> {
   let root: string;
   let ssr: boolean;
@@ -49,13 +49,13 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       async getAssets(page) {
         const entries = pages[page];
         if (!entries) {
-          throw new Error(`未知页面：${page}`);
+          throw new Error(`Unknown page: ${page}`);
         }
         return { script: entries.client, styles: await collectPageStyles(vite, entries.server) };
       },
     },
     async buildStart() {
-      // 开发服务器也会调用 buildStart，不读取构建元数据。
+      // The dev server also calls buildStart but does not use build metadata.
       if (this.environment.mode !== 'build' || ssr) {
         return;
       }
@@ -71,7 +71,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
     },
     moduleParsed(module) {
       if (this.environment.mode === 'build' && !ssr && injectedStyles.has(module.id)) {
-        // CSS Modules 的导出只在 SSR 使用时，仍需保留浏览器端的样式副作用。
+        // Keep browser styles even when CSS module exports are only used by SSR.
         const info = this.getModuleInfo(module.id);
         if (info) {
           info.moduleSideEffects = 'no-treeshake';
@@ -88,7 +88,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       }
       const styles = pageStyles[name];
       if (!styles) {
-        this.error(`页面 ${name} 缺少 SSR 样式清单，请先构建 SSR`);
+        this.error(`Missing SSR style metadata for page ${name}. Run the SSR build first.`);
       }
       return {
         code: `${styles
@@ -107,7 +107,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
       for (const [name, entries] of Object.entries(pages)) {
         const entry = entryPath(entries.server);
         if (!this.getModuleInfo(entry)) {
-          this.error(`SSR 缺少页面入口：${name}`);
+          this.error(`SSR build is missing the page entry: ${name}`);
         }
         const visited = new Set<string>();
         const styles: string[] = [];
@@ -126,7 +126,7 @@ export function pageAssets({ pages, serverDirectory }: PageAssetsOptions): Plugi
             ) {
               styles.push(id);
             }
-            // CSS 内部的 @import / composes 交给 Vite；不暴露内部转换模块。
+            // Let Vite handle CSS @import and composes without traversing internal modules.
             return;
           }
           for (const dependency of this.getModuleInfo(id)?.importedIds ?? []) {
@@ -155,7 +155,7 @@ export function getDevelopmentAssets(vite: ViteDevServer, page: string): Promise
     return plugin.name === pluginName;
   });
   if (!plugin?.api) {
-    throw new Error('Vite 配置缺少 pageAssets 插件');
+    throw new Error('The Vite config is missing the pageAssets plugin');
   }
   return plugin.api.getAssets(page);
 }

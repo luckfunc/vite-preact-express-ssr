@@ -1,7 +1,7 @@
 import type { ViteDevServer } from 'vite';
 import type { Stylesheet } from '../../shared/ssr.js';
 
-/** 只遍历 SSR 静态依赖；客户端独有的样式由 Vite 在加载时注入。 */
+/** Follow static SSR imports only. Vite injects client-only styles when their modules load. */
 export async function collectPageStyles(
   vite: ViteDevServer,
   serverEntry: string,
@@ -28,7 +28,7 @@ export async function collectPageStyles(
       }
       const module = await client.moduleGraph.ensureEntryFromUrl(requestUrl);
       if (!module.id) {
-        throw new Error(`无法解析样式：${requestUrl}`);
+        throw new Error(`Could not resolve stylesheet: ${requestUrl}`);
       }
       styles.set(module.id, {
         href: `${requestUrl}${url.search ? '&' : '?'}direct`,
@@ -39,10 +39,10 @@ export async function collectPageStyles(
 
     const result = await ssr.transformRequest(requestUrl);
     if (!result) {
-      throw new Error(`无法加载页面依赖：${requestUrl}`);
+      throw new Error(`Could not load page dependency: ${requestUrl}`);
     }
     for (const dependency of result.deps ?? []) {
-      // SSR 外部依赖由 Node 加载；Vite 管理的依赖已转换为相对路径或模块 URL。
+      // Node loads external SSR dependencies. Vite rewrites local imports to paths or module URLs.
       if (!dependency.startsWith('/') && !dependency.startsWith('.')) {
         continue;
       }

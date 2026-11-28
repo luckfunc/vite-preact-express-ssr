@@ -13,7 +13,7 @@ let serverManifest: Manifest;
 let vite: ViteDevServer;
 let getDevelopmentAssets: typeof import('../tooling/vite/page-assets.js').getDevelopmentAssets;
 
-// 在模块初始化时准备当前环境的资源；请求中只在对应分支使用。
+// Initialize resources for the active environment once, before handling requests.
 if (isProduction) {
   clientManifest = JSON.parse(
     await readFile(path.join(root, outputDirectories.client, '.vite/manifest.json'), 'utf8'),
@@ -38,7 +38,7 @@ export async function renderPage<Name extends PageName>(
     const source = pages[page].server.slice(1);
     const output = serverManifest[source];
     if (!output) {
-      throw new Error(`SSR 构建清单缺少页面入口：${source}`);
+      throw new Error(`SSR manifest is missing the page entry: ${source}`);
     }
     entry = await import(
       pathToFileURL(path.join(root, outputDirectories.server, output.file)).href
@@ -50,11 +50,11 @@ export async function renderPage<Name extends PageName>(
   }
 
   if (typeof entry.render !== 'function') {
-    throw new TypeError(`${pages[page].server} 必须导出 render 函数`);
+    throw new TypeError(`${pages[page].server} must export a render function`);
   }
   const html: unknown = entry.render(props, assets);
   if (typeof html !== 'string') {
-    throw new TypeError(`${pages[page].server} 的 render 必须返回 HTML 字符串`);
+    throw new TypeError(`The render function in ${pages[page].server} must return an HTML string`);
   }
 
   if (isProduction) {

@@ -28,13 +28,13 @@ export async function mergeSsrAssets(serverDirectory: string, clientDirectory: s
             readFile(path.join(serverDirectory, name)),
           ]);
           if (!existing.equals(incoming)) {
-            throw new Error(`SSR 静态资源内容冲突：${name}`);
+            throw new Error(`Conflicting SSR and client asset contents: ${name}`);
           }
         }
       }
     }
   }
-  // 没有图片、字体等输出的 SSR 构建可以不生成 assets 目录。
+  // An SSR build without emitted assets may not have an assets directory.
   try {
     await readdir(path.join(serverDirectory, 'assets'));
   } catch (error) {
