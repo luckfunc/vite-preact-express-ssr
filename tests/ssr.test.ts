@@ -61,7 +61,6 @@ for (const mode of ['development', 'production'] as const) {
     const routes = [
       { url: '/', title: 'Home Page', css: '.home-page' },
       { url: '/about', title: 'About Us', css: '.about-page' },
-      { url: '/contact', title: 'Contact', css: '.contact-page' },
     ];
     for (const { url, title, css } of routes) {
       const response = await fetch(`${base}${url}`);

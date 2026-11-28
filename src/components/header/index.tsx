@@ -23,8 +23,8 @@ export default function Header() {
         <span>Demo Page</span>
       </div>
       <nav className="navigation">
+        <a href="/">Home</a>
         <a href="/about">About</a>
-        <a href="/contact">Contact</a>
       </nav>
     </header>
   );

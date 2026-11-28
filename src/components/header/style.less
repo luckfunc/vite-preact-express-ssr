@@ -1,16 +1,10 @@
-:root {
-  --primary-text-color: #333;
-  --secondary-text-color: #666;
-  --border-color: #eaeaea;
-}
-
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding: 1rem 2rem;
+  background-color: var(--background-color);
   border-bottom: 1px solid var(--border-color);
-  background-color: #fff; // Assuming a white background for the header
 
   .logo {
     display: flex;
@@ -20,15 +14,15 @@
 
     svg {
       margin-right: 0.75rem;
-      color: #007bff;
+      color: var(--accent-color);
     }
   }
 
   .navigation a {
     margin-left: 1.5rem;
+    font-size: 0.95rem;
     text-decoration: none;
     color: var(--secondary-text-color);
-    font-size: 0.95rem;
     transition: color 0.2s ease;
 
     &:hover {

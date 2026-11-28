@@ -1,9 +1,9 @@
 import type { HomeProps } from '../../../shared/pages/home.js';
-import Header from '../../components/Header/index.js';
+import Header from '../../components/header/index.js';
 import { Island } from '../../runtime/island.js';
-import Footer from './components/Footer/index.js';
-import Sidebar from './components/Sidebar/index.js';
-import { counterIsland } from './islands/Counter/index.js';
+import Footer from './components/footer/index.js';
+import Sidebar from './components/sidebar/index.js';
+import { counterIsland } from './islands/counter/index.js';
 import './style.less';
 
 export default function HomePage({ initialCount }: HomeProps) {

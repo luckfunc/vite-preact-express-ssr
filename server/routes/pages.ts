@@ -12,8 +12,3 @@ pagesRouter.get('/about', async (req, res) => {
   const seo = { title: 'About Us', description: 'About this SSR demo.' };
   res.send(await renderPage('about', seo, req.originalUrl));
 });
-
-pagesRouter.get('/contact', async (req, res) => {
-  const seo = { title: 'Contact', description: 'Get in touch with us.' };
-  res.send(await renderPage('contact', seo, req.originalUrl));
-});
