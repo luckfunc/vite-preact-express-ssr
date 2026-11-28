@@ -15,6 +15,7 @@ function Document({ seo, assets, children }: DocumentProps) {
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
         <title>{seo.title}</title>
         <meta name="description" content={seo.description} />
         {seo.canonical && <link rel="canonical" href={seo.canonical} />}

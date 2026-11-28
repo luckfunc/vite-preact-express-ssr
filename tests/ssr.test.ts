@@ -56,6 +56,12 @@ for (const mode of ['development', 'production'] as const) {
     const health = await fetch(`${base}/health`);
     assert.equal(health.status, 200);
     assert.equal(await health.text(), 'ok');
+    const favicon = await fetch(`${base}/favicon.ico`);
+    assert.equal(favicon.status, 200);
+    assert.match(
+      favicon.headers.get('content-type') ?? '',
+      /^image\/(?:x-icon|vnd\.microsoft\.icon)/,
+    );
     assert.equal((await fetch(`${base}/missing`)).status, 404);
 
     const routes = [
@@ -68,6 +74,7 @@ for (const mode of ['development', 'production'] as const) {
       assert.equal(response.status, 200, `${url}\n${output}`);
       assert.ok(html.startsWith('<!doctype html>'));
       assert.ok(html.includes(`<title>${title}</title>`));
+      assert.match(html, /<link rel="icon" href="\/favicon\.ico"/);
       assert.equal(html.includes('/@vite/client'), dev);
       const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
       assert.ok(links.length > 0);
