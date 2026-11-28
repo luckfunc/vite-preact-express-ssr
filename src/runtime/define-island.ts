@@ -1,4 +1,4 @@
-import type { FunctionComponent } from 'react';
+import type { FunctionComponent } from 'preact';
 
 export interface IslandDefinition<Props extends object> {
   readonly name: string;

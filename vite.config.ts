@@ -1,10 +1,13 @@
-import react from '@vitejs/plugin-react';
+import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
 import { outputDirectories, pages } from './pages.config.ts';
 import { pageAssets } from './tooling/vite/page-assets.ts';
 
 export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [react(), pageAssets({ pages, serverDirectory: outputDirectories.server })],
+  plugins: [
+    preact({ reactAliasesEnabled: false }),
+    pageAssets({ pages, serverDirectory: outputDirectories.server }),
+  ],
   build: {
     outDir: isSsrBuild ? outputDirectories.server : outputDirectories.client,
     emptyOutDir: true,

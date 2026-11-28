@@ -1,12 +1,11 @@
-import type { FunctionComponent } from 'react';
-import { hydrateRoot } from 'react-dom/client';
+import { type FunctionComponent, hydrate } from 'preact';
 import type { IslandDefinition } from './define-island.js';
 
 export function hydrateIslands(definitions: readonly IslandDefinition<never>[]) {
   const components = new Map(definitions.map(({ name, Component }) => [name, Component] as const));
 
   for (const root of document.querySelectorAll<HTMLElement>('[data-island]')) {
-    const { island: name, islandPrefix } = root.dataset;
+    const { island: name } = root.dataset;
     const Component = name ? components.get(name) : undefined;
     if (!Component) {
       console.error(`Unregistered island "${name}"`);
@@ -23,7 +22,7 @@ export function hydrateIslands(definitions: readonly IslandDefinition<never>[]) 
         throw new TypeError(`Invalid props for island "${name}"`);
       }
       const HydratedComponent = Component as FunctionComponent<object>;
-      hydrateRoot(root, <HydratedComponent {...props} />, { identifierPrefix: islandPrefix });
+      hydrate(<HydratedComponent {...props} />, root);
     } catch (error) {
       console.error(`Failed to hydrate island "${name}"`, error);
     }

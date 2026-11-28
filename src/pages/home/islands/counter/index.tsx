@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from 'preact/hooks';
 import { defineIsland } from '../../../../runtime/define-island.js';
 import './style.less';
 

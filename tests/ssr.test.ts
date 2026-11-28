@@ -76,6 +76,8 @@ for (const mode of ['development', 'production'] as const) {
       assert.ok(html.includes(`<title>${title}</title>`));
       assert.match(html, /<link rel="icon" href="\/favicon\.ico"/);
       assert.equal(html.includes('/@vite/client'), dev);
+      assert.doesNotMatch(html, /\/@react-refresh/);
+      assert.match(html, /stroke-width="2"/);
       const links = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
       assert.ok(links.length > 0);
       const styles = await Promise.all(
@@ -96,8 +98,12 @@ for (const mode of ['development', 'production'] as const) {
       }
       if (url === '/') {
         assert.match(html, /data-island="home-counter"/);
-        assert.match(html, /<button type="button">Count: (?:<!-- -->)?0<\/button>/);
-        assert.match(html, /data-island-props="">\{"initialCount":0\}<\/script>/);
+        assert.match(html, /<button type="button">Count: 0<\/button>/);
+        const data = html.match(
+          /<script type="application\/json" data-island-props(?:="")?>([^<]+)<\/script>/,
+        )?.[1];
+        assert.ok(data);
+        assert.deepEqual(JSON.parse(data), { initialCount: 0 });
         const script = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].at(-1)?.[1];
         assert.ok(script);
         const asset = await fetch(new URL(script, base));

@@ -6,6 +6,7 @@
     "moduleResolution": "Bundler",
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
+    "jsxImportSource": "preact",
     "types": ["node", "vite/client"],
     "strict": true,
     "noUnusedLocals": true,

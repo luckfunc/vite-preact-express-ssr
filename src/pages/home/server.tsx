@@ -5,7 +5,7 @@ import HomePage from './index.js';
 
 export function render(props: HomeProps, assets: PageAssets): string {
   return renderDocument({
-    seo: { title: props.title, description: 'A multi-page React SSR demo.' },
+    seo: { title: props.title, description: 'A multi-page Preact SSR demo.' },
     assets,
     children: <HomePage {...props} />,
   });

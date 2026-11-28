@@ -1,12 +1,12 @@
-import type { ReactNode } from 'react';
-import { renderToString } from 'react-dom/server';
+import type { ComponentChildren } from 'preact';
+import { renderToString } from 'preact-render-to-string';
 import type { PageAssets, Seo } from '../../shared/ssr.js';
 import '../assets/css/common.less';
 
 interface DocumentProps {
   seo: Seo;
   assets: PageAssets;
-  children: ReactNode;
+  children: ComponentChildren;
 }
 
 function Document({ seo, assets, children }: DocumentProps) {

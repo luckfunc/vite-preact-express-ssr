@@ -9,11 +9,11 @@ export default function AboutPage() {
         <h1>About Us</h1>
         <p>
           This is a demonstration of a Server-Side Rendered (SSR) application built with Vite,
-          React, TypeScript, and Express.
+          Preact, TypeScript, and Express.
         </p>
         <p>
-          This page is rendered statically on the server without client-side React hydration,
-          keeping the browser bundle minimal.
+          This page is rendered statically on the server without client-side hydration, keeping the
+          browser bundle minimal.
         </p>
         <a href="/" className="home-link">
           Go back to Home
