@@ -1,0 +1,14 @@
+{{define "content"}}<div class="home-page">
+  {{template "header" .}}
+  <main class="main-content">
+    {{template "sidebar" .}}
+    <div class="content">
+      <p>Vite Go Islands Demo</p>
+      <div data-island="home-counter">
+        <button type="button">Count: {{.Data.InitialCount}}</button>
+      </div>
+      <script type="application/json" data-island-props>{{jsonProps .Data.CounterProps}}</script>
+    </div>
+  </main>
+  {{template "footer" .}}
+</div>{{end}}

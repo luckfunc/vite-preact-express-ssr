@@ -7,12 +7,12 @@
     "allowImportingTsExtensions": true,
     "jsx": "react-jsx",
     "jsxImportSource": "preact",
-    "types": ["node", "vite/client"],
+    "types": ["vite/client"],
     "strict": true,
     "noUnusedLocals": true,
     "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "server", "shared", "tooling", "scripts", "tests", "*.config.ts"]
+  "include": ["src", "*.config.ts"]
 }

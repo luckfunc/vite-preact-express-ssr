@@ -1,0 +1,15 @@
+{{define "content"}}<div class="about-page">
+  {{template "header" .}}
+  <main class="about-content">
+    <h1>About Us</h1>
+    <p>
+      This is a demonstration of a Server-Side Rendered (SSR) application built with Go, Vite, and
+      Preact Islands.
+    </p>
+    <p>
+      This page is rendered statically on the Go server without client-side hydration, keeping the
+      browser bundle minimal.
+    </p>
+    <a href="/" class="home-link">Go back to Home</a>
+  </main>
+</div>{{end}}

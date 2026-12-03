@@ -1,25 +1,18 @@
 import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
-import { outputDirectories, pages } from './pages.config.ts';
-import { pageAssets } from './tooling/vite/page-assets.ts';
+import { outputDirectory, pages } from './pages.config.ts';
 
-export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [
-    preact({ reactAliasesEnabled: false }),
-    pageAssets({ pages, serverDirectory: outputDirectories.server }),
-  ],
+export default defineConfig({
+  plugins: [preact({ reactAliasesEnabled: false })],
+  server: {
+    strictPort: true,
+  },
   build: {
-    outDir: isSsrBuild ? outputDirectories.server : outputDirectories.client,
+    outDir: outputDirectory,
     emptyOutDir: true,
     manifest: true,
-    ssrEmitAssets: true,
     rolldownOptions: {
-      input: Object.fromEntries(
-        Object.entries(pages).map(([name, entry]) => [
-          name,
-          `.${isSsrBuild ? entry.server : entry.client}`,
-        ]),
-      ),
+      input: Object.fromEntries(Object.entries(pages).map(([name, entry]) => [name, `.${entry}`])),
     },
   },
-}));
+});

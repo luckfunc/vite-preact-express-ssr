@@ -1,6 +1,11 @@
-# Preact + Express SSR
+# Go SSR + Vite Preact Islands
 
-基于 Preact、Express 和 Vite 的多页 SSR 模板，使用 TypeScript、Less 和 Biome。需要 pnpm 和 Node.js `20.19+`（20.x）或 `22.12+`。
+基于纯 Go（标准库 `net/http` + `html/template`）与 Vite + Preact Islands 的多页 SSR 模板。**生产环境仅运行单个 Go 二进制，零 Node.js 运行时依赖。**
+
+## 环境要求
+
+- Go `1.24+`
+- Node.js + pnpm（仅开发期与构建前端资源使用）
 
 ## 快速开始
 
@@ -9,21 +14,23 @@ pnpm install
 pnpm dev
 ```
 
-打开 [http://localhost:5173](http://localhost:5173)，可用 `PORT` 修改端口。代码检查和测试分别运行 `pnpm lint`、`pnpm test`。
+打开 [http://localhost:5173](http://localhost:5173)，可用 `PORT` 修改 Go 监听端口，用 `VITE_PORT` 修改 Vite 开发端口（默认 `5174`）。
 
-## 新增页面
-
-1. 在 `src/pages/<name>/` 写页面组件、服务端入口和客户端入口。静态页可参考 `src/pages/about/`，交互页可参考 `src/pages/home/`。
-2. 在 `pages.config.ts` 登记页面入口和 Props 类型。
-3. 在 `server/routes/pages.ts` 添加路由并调用 `renderPage`。
-
-首屏样式直接在参与 SSR 的页面或组件中导入，不用在客户端入口重复引入。
-
-## 生产运行
+## 生产构建与运行
 
 ```sh
 pnpm build
 pnpm start
 ```
 
-部署时保留完整的 `dist/` 和生产依赖。健康检查端点为 `GET /health`。
+`pnpm build` 会编译前端静态资源到 `dist/client/`，并编译纯 Go 服务端二进制到 `dist/server`。部署时只需携带 `dist/server` 与 `dist/client/`，无需安装 Node.js。
+
+## 测试与基准压测
+
+```sh
+pnpm test
+pnpm lint
+go test -bench=. -benchmem ./internal/server
+```
+
+健康检查端点为 `GET /health`。

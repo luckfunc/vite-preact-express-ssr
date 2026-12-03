@@ -1,4 +1,4 @@
-import { type FunctionComponent, hydrate } from 'preact';
+import { type FunctionComponent, hydrate, render } from 'preact';
 import type { IslandDefinition } from './define-island.js';
 
 export function hydrateIslands(definitions: readonly IslandDefinition<never>[]) {
@@ -22,7 +22,11 @@ export function hydrateIslands(definitions: readonly IslandDefinition<never>[]) 
         throw new TypeError(`Invalid props for island "${name}"`);
       }
       const HydratedComponent = Component as FunctionComponent<object>;
-      hydrate(<HydratedComponent {...props} />, root);
+      if (root.childNodes.length > 0) {
+        hydrate(<HydratedComponent {...props} />, root);
+      } else {
+        render(<HydratedComponent {...props} />, root);
+      }
     } catch (error) {
       console.error(`Failed to hydrate island "${name}"`, error);
     }

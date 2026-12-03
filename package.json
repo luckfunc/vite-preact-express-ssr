@@ -1,36 +1,28 @@
 {
-  "name": "express-vite-ssr",
+  "name": "vite-preact-go-ssr",
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "engines": {
-    "node": "^20.19.0 || >=22.12.0"
-  },
   "scripts": {
-    "dev": "NODE_ENV=development tsx watch server/index.ts",
+    "dev": "sh -c 'VITE_PORT=${VITE_PORT:-5174}; vite --port $VITE_PORT & VITE_PID=$!; trap \"kill $VITE_PID 2>/dev/null\" EXIT INT TERM; APP_ENV=development VITE_ORIGIN=http://127.0.0.1:$VITE_PORT go run ./cmd/server'",
     "typecheck": "tsc --noEmit",
-    "test": "pnpm build && tsx --test tests/*.test.ts",
-    "clean:node": "node --input-type=module -e \"import { rmSync } from 'node:fs'; rmSync('dist/node', { recursive: true, force: true });\"",
-    "build:node": "pnpm clean:node && tsc -p tsconfig.server.json",
-    "build": "pnpm typecheck && tsx scripts/build.ts && pnpm build:node",
-    "start": "NODE_ENV=production node dist/node/server/index.js",
+    "build:client": "vite build",
+    "build:go": "go build -ldflags=\"-s -w\" -o dist/server ./cmd/server",
+    "build": "pnpm typecheck && pnpm build:client && pnpm build:go",
+    "start": "APP_ENV=production ./dist/server",
+    "test": "pnpm build:client && go test -v ./...",
     "lint": "biome check .",
     "lint:fix": "biome format --write . && biome check --write .",
     "lint:ci": "biome check ."
   },
   "dependencies": {
-    "express": "^5.1.0",
-    "preact": "^11.2.0",
-    "preact-render-to-string": "^6.8.3"
+    "preact": "^11.2.0"
   },
   "devDependencies": {
     "@babel/core": "^7.0.0",
     "@biomejs/biome": "^2.6.9",
     "@preact/preset-vite": "^2.10.6",
-    "@types/express": "^5.0.3",
-    "@types/node": "^24.3.0",
     "less": "^4.4.1",
-    "tsx": "^4.20.5",
     "typescript": "^5.9.2",
     "vite": "^8.3.7"
   }
