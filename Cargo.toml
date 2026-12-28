@@ -1,0 +1,42 @@
+[package]
+name = "ssr-server"
+version = "1.0.0"
+edition = "2024"
+description = "Ultra-high-performance Rust streaming SSR + zero-JS selective islands server"
+
+[lib]
+name = "ssr_server"
+path = "server-rs/src/lib.rs"
+
+[[bin]]
+name = "ssr-server"
+path = "server-rs/src/main.rs"
+
+[[test]]
+name = "server_tests"
+path = "server-rs/tests/server_tests.rs"
+
+[dependencies]
+axum = "0.8"
+brotli = { version = "7", default-features = false, features = ["std"] }
+bytes = "1"
+dashmap = "6"
+flate2 = "1"
+futures-util = "0.3"
+maud = { version = "0.27", features = ["axum"] }
+mimalloc = { version = "0.1", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "time", "sync"] }
+tokio-stream = "0.1"
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.5", features = ["util"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"
+panic = "abort"

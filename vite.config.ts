@@ -1,25 +1,22 @@
-import preact from '@preact/preset-vite';
 import { defineConfig } from 'vite';
-import { outputDirectories, pages } from './pages.config.ts';
-import { pageAssets } from './tooling/vite/page-assets.ts';
 
-export default defineConfig(({ isSsrBuild }) => ({
-  plugins: [
-    preact({ reactAliasesEnabled: false }),
-    pageAssets({ pages, serverDirectory: outputDirectories.server }),
-  ],
+export default defineConfig({
   build: {
-    outDir: isSsrBuild ? outputDirectories.server : outputDirectories.client,
+    outDir: 'dist/client',
     emptyOutDir: true,
     manifest: true,
-    ssrEmitAssets: true,
+    target: 'es2022',
+    minify: 'oxc',
+    modulePreload: false,
     rolldownOptions: {
-      input: Object.fromEntries(
-        Object.entries(pages).map(([name, entry]) => [
-          name,
-          `.${isSsrBuild ? entry.server : entry.client}`,
-        ]),
-      ),
+      input: {
+        'island-loader': './src/client/island-loader.ts',
+      },
+      output: {
+        entryFileNames: 'assets/[name]-[hash].js',
+        chunkFileNames: 'assets/[name]-[hash].js',
+        assetFileNames: 'assets/[name]-[hash][extname]',
+      },
     },
   },
-}));
+});
