@@ -1,0 +1,68 @@
+.about-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+
+  .about-content {
+    width: 100%;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 3rem 2rem;
+
+    .zero-js-badge {
+      display: inline-block;
+      padding: 0.25rem 0.65rem;
+      border-radius: 999px;
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      margin-bottom: 0.9rem;
+    }
+
+    h1 {
+      margin-bottom: 1rem;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    p {
+      margin-bottom: 1.25rem;
+      font-size: 1.05rem;
+      line-height: 1.7;
+      color: var(--text-muted);
+    }
+
+    .feature-list {
+      margin: 1.5rem 0 2rem;
+      padding-left: 1.25rem;
+      color: var(--text-muted);
+
+      li {
+        margin-bottom: 0.6rem;
+      }
+
+      strong {
+        color: var(--text);
+      }
+    }
+
+    .home-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.55rem 1.1rem;
+      border-radius: 6px;
+      background-color: var(--accent);
+      color: #ffffff;
+      font-weight: 500;
+      text-decoration: none;
+      transition: opacity 0.15s ease;
+
+      &:hover {
+        opacity: 0.9;
+      }
+    }
+  }
+}

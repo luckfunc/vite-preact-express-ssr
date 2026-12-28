@@ -43,9 +43,16 @@ jspm_packages/
 
 # TypeScript v1 declaration files
 *.d.ts
+!src/types/*.d.ts
 
 # Vite build output
 dist/
+
+# Rust build output
+target/
+
+# Compiled benchmark binaries
+benchmarks/.bin/
 
 # Optional npm cache directory
 .npm
