@@ -7,6 +7,10 @@ type Listener = () => void;
 
 let activeListener: Listener | null = null;
 
+/**
+ * Minimal fine-grained reactive signal (~250 B minified) with automatic dependency tracking.
+ * Updates only the DOM nodes subscribed via [`effect`] without virtual DOM diffing.
+ */
 export function signal<T>(initial: T): Signal<T> {
   let value = initial;
   const listeners = new Set<Listener>();
@@ -31,6 +35,7 @@ export function signal<T>(initial: T): Signal<T> {
   };
 }
 
+/** Runs `fn` immediately and re-runs it whenever any [`signal`] read inside `fn` changes. */
 export function effect(fn: Listener): void {
   const run = () => {
     activeListener = run;

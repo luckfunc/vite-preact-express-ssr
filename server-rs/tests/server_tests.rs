@@ -2,22 +2,37 @@ use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use bytes::Bytes;
 use http_body_util::BodyExt;
-use ssr_server::assets::{AssetStore, Encoding, StaticAsset, compute_etag, negotiate_encoding};
+use serde::Serialize;
+use ssr_server::assets::{AssetStore, StaticAsset};
 use ssr_server::cache::RouteCache;
-use ssr_server::manifest::{BuildManifest, BundleBudget, CriticalCss};
-use ssr_server::routes::{AppState, build_router};
+use ssr_server::config::ServerConfig;
+use ssr_server::http::{Encoding, compute_etag, negotiate_encoding};
+use ssr_server::manifest::{BuildManifest, BundleBudget, MANIFEST_SCHEMA_VERSION};
+use ssr_server::render::island::island_props_script;
+use ssr_server::router::build_router;
+use ssr_server::state::AppState;
+use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::Duration;
 use tower::ServiceExt;
 
 fn test_state() -> AppState {
+    let mut critical_css = HashMap::new();
+    critical_css.insert(
+        "home".to_string(),
+        "*{box-sizing:border-box}.home-page{display:flex}.footer{display:flex}".to_string(),
+    );
+    critical_css.insert(
+        "about".to_string(),
+        "*{box-sizing:border-box}.about-page{display:flex}".to_string(),
+    );
+    critical_css.insert("base".to_string(), "*{box-sizing:border-box}".to_string());
+
     let manifest = BuildManifest {
+        schema_version: MANIFEST_SCHEMA_VERSION,
         island_loader_url: "/assets/island-loader-test.js".to_string(),
-        critical_css: CriticalCss {
-            home: "*{box-sizing:border-box}.home-page{display:flex}.footer{display:flex}"
-                .to_string(),
-            about: "*{box-sizing:border-box}.about-page{display:flex}".to_string(),
-            not_found: "*{box-sizing:border-box}".to_string(),
-        },
+        critical_css,
         bundle_budget: BundleBudget {
             total_js_raw_bytes: 5000,
             total_js_gzip_bytes: 2500,
@@ -58,6 +73,7 @@ fn test_state() -> AppState {
         manifest: Arc::new(manifest),
         assets: Arc::new(assets),
         cache: Arc::new(RouteCache::new()),
+        route_cache_ttl: Duration::from_secs(60),
     }
 }
 
@@ -78,6 +94,51 @@ fn encoding_negotiation_prefers_brotli_over_gzip() {
 
     headers.insert(header::ACCEPT_ENCODING, "identity".parse().unwrap());
     assert_eq!(negotiate_encoding(&headers), Encoding::Identity);
+}
+
+#[test]
+fn manifest_critical_css_falls_back_to_base() {
+    let state = test_state();
+    assert_eq!(
+        state.manifest.critical_css("home"),
+        "*{box-sizing:border-box}.home-page{display:flex}.footer{display:flex}"
+    );
+    assert_eq!(
+        state.manifest.critical_css("unknown-page"),
+        "*{box-sizing:border-box}"
+    );
+}
+
+#[test]
+fn server_config_validates_bind_addr() {
+    let valid = ServerConfig::new(
+        "127.0.0.1",
+        8080,
+        PathBuf::from("dist"),
+        Duration::from_secs(30),
+    );
+    assert!(valid.is_ok());
+    let invalid = ServerConfig::new(
+        "not-an-ip",
+        8080,
+        PathBuf::from("dist"),
+        Duration::from_secs(30),
+    );
+    assert!(invalid.is_err());
+}
+
+#[test]
+fn island_props_script_escapes_closing_script_tags() {
+    #[derive(Serialize)]
+    struct Dangerous {
+        text: &'static str,
+    }
+    let markup = island_props_script(&Dangerous {
+        text: "</script><script>alert(1)</script>",
+    })
+    .into_string();
+    assert!(!markup.contains("</script><script>"));
+    assert!(markup.contains(r"<\/script>"));
 }
 
 #[tokio::test]

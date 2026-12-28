@@ -1,11 +1,12 @@
 use mimalloc::MiMalloc;
 use ssr_server::assets::AssetStore;
 use ssr_server::cache::RouteCache;
+use ssr_server::config::ServerConfig;
+use ssr_server::error::ServerError;
 use ssr_server::manifest::BuildManifest;
-use ssr_server::routes::{AppState, build_router};
-use std::env;
-use std::net::SocketAddr;
-use std::path::PathBuf;
+use ssr_server::router::build_router;
+use ssr_server::state::AppState;
+use std::process::ExitCode;
 use std::sync::Arc;
 use tokio::net::TcpListener;
 
@@ -13,42 +14,35 @@ use tokio::net::TcpListener;
 static GLOBAL: MiMalloc = MiMalloc;
 
 #[tokio::main]
-async fn main() {
-    let dist_dir = env::var("DIST_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| PathBuf::from("dist"));
-    let manifest_path = dist_dir.join("manifest.json");
-    let client_dir = dist_dir.join("client");
+async fn main() -> ExitCode {
+    match run().await {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("ssr-server fatal error: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}
 
-    let manifest = BuildManifest::load_from_file(&manifest_path)
-        .expect("Run `pnpm build:client` before starting the Rust SSR server");
-    let assets = AssetStore::load_from_dir(&client_dir)
-        .expect("Failed to load pre-compressed client assets");
+async fn run() -> Result<(), ServerError> {
+    let config = ServerConfig::from_env()?;
+    let manifest = BuildManifest::load_from_file(&config.manifest_path())?;
+    let assets = AssetStore::load_from_dir(&config.client_assets_dir())?;
 
     let state = AppState {
         manifest: Arc::new(manifest),
         assets: Arc::new(assets),
         cache: Arc::new(RouteCache::new()),
+        route_cache_ttl: config.route_cache_ttl,
     };
 
     let app = build_router(state);
-
-    let host = env::var("HOST").unwrap_or_else(|_| "0.0.0.0".to_string());
-    let port: u16 = env::var("PORT")
-        .ok()
-        .and_then(|value| value.parse().ok())
-        .unwrap_or(3000);
-
-    let addr: SocketAddr = format!("{host}:{port}")
-        .parse()
-        .expect("Invalid HOST:PORT bind address");
-
-    let listener = TcpListener::bind(addr)
+    let listener = TcpListener::bind(config.bind_addr)
         .await
-        .expect("Failed to bind TCP listener");
+        .map_err(|err| ServerError::io(format!("failed to bind {}", config.bind_addr), err))?;
     let bound_port = listener
         .local_addr()
-        .expect("Failed to read bound local address")
+        .map_err(|err| ServerError::io("failed to inspect bound local address", err))?
         .port();
 
     println!("Server listening on http://localhost:{bound_port}");
@@ -56,7 +50,7 @@ async fn main() {
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .expect("Server error");
+        .map_err(|err| ServerError::io("http server error", err))
 }
 
 async fn shutdown_signal() {

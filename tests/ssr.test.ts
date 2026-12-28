@@ -6,6 +6,7 @@ import { request as httpRequest } from 'node:http';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { brotliDecompressSync, gunzipSync } from 'node:zlib';
+import { type BuildManifest, MANIFEST_SCHEMA_VERSION } from '../src/shared/manifest.ts';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const BINARY = resolve(ROOT, 'target/release/ssr-server');
@@ -74,17 +75,14 @@ async function startServer(t: { after: (fn: () => Promise<void>) => void }): Pro
 }
 
 test('client island JS bundle stays within ultra-lightweight size budgets', () => {
-  const manifest = JSON.parse(readFileSync(resolve(ROOT, 'dist/manifest.json'), 'utf8')) as {
-    islandLoaderUrl: string;
-    bundleBudget: {
-      totalJsRawBytes: number;
-      totalJsGzipBytes: number;
-      totalJsBrotliBytes: number;
-      loaderGzipBytes: number;
-      loaderBrotliBytes: number;
-    };
-  };
+  const manifest = JSON.parse(
+    readFileSync(resolve(ROOT, 'dist/manifest.json'), 'utf8'),
+  ) as BuildManifest;
 
+  assert.equal(manifest.schemaVersion, MANIFEST_SCHEMA_VERSION);
+  assert.ok(manifest.criticalCss.base, 'Manifest must include base critical CSS');
+  assert.ok(manifest.criticalCss.home, 'Manifest must include home critical CSS');
+  assert.ok(manifest.criticalCss.about, 'Manifest must include about critical CSS');
   assert.match(manifest.islandLoaderUrl, /^\/assets\/island-loader-[\w-]+\.js$/);
   // Total JS across loader + signals + all 3 islands must stay under 3.5 KB gzipped and 3 KB Brotli
   assert.ok(

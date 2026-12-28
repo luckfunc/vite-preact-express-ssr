@@ -1,4 +1,4 @@
-use crate::assets::{Encoding, compute_etag, negotiate_encoding};
+use crate::http::{Encoding, compute_etag, if_none_match_matches, negotiate_encoding};
 use axum::body::Body;
 use axum::http::{HeaderMap, HeaderValue, StatusCode, header};
 use axum::response::Response;
@@ -20,6 +20,11 @@ struct CachedEntry {
     created_at: Instant,
 }
 
+/// Lock-free concurrent HTML response cache for static and semi-static SSR routes.
+///
+/// Each cached route pre-compresses `brotli` and `gzip` variants once on cache miss
+/// and serves subsequent hits zero-copy via `Bytes` with `ETag`/`304` and
+/// `Cache-Control: public, max-age=60, stale-while-revalidate=300`.
 #[derive(Debug, Default)]
 pub struct RouteCache {
     entries: DashMap<String, Arc<CachedEntry>>,
@@ -74,9 +79,7 @@ fn build_cached_response(
 ) -> Response {
     const CACHE_CONTROL: &str = "public, max-age=60, stale-while-revalidate=300";
 
-    if let Some(if_none_match) = headers.get(header::IF_NONE_MATCH)
-        && if_none_match.to_str().ok() == Some(entry.etag.as_str())
-    {
+    if if_none_match_matches(headers, &entry.etag) {
         return Response::builder()
             .status(StatusCode::NOT_MODIFIED)
             .header(header::ETAG, &entry.etag)
@@ -114,6 +117,7 @@ fn build_cached_response(
 fn compress_brotli(input: &[u8]) -> Vec<u8> {
     let mut out = Vec::with_capacity(input.len() / 2);
     let params = BrotliEncoderParams {
+        // Quality 6 balances high compression ratio with sub-ms runtime compression on cache miss.
         quality: 6,
         ..Default::default()
     };

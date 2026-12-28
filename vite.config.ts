@@ -10,7 +10,9 @@ export default defineConfig({
     modulePreload: false,
     rolldownOptions: {
       input: {
-        'island-loader': './src/client/island-loader.ts',
+        // Entry point for the tiny universal island loader; individual islands in
+        // `src/islands/*.ts` are auto-discovered via `import.meta.glob` and code-split.
+        'island-loader': './src/runtime/island-loader.ts',
       },
       output: {
         entryFileNames: 'assets/[name]-[hash].js',

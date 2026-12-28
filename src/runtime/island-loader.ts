@@ -1,12 +1,18 @@
-type IslandMount = (root: HTMLElement, props: any) => void;
-type IslandImporter = () => Promise<{ default: IslandMount }>;
-type HydrateDirective = 'load' | 'idle' | 'visible' | 'interaction';
+import type { HydrateDirective, IslandModule, IslandMount } from './types.ts';
 
-const ISLANDS: Record<string, IslandImporter> = {
-  'home-counter': () => import('./islands/counter.ts'),
-  'home-metrics': () => import('./islands/live-metrics.ts'),
-  'home-theme': () => import('./islands/theme-toggle.ts'),
-};
+type IslandImporter = () => Promise<IslandModule>;
+
+/**
+ * Auto-discovered lazy island registry powered by Vite's `import.meta.glob`.
+ *
+ * Dropping a new file at `src/islands/<name>.ts` automatically registers it as
+ * `data-island="<name>"` and code-splits it into its own async chunk—zero edits required here.
+ */
+const ISLAND_GLOBS = import.meta.glob<IslandModule>('../islands/*.ts');
+
+function resolveImporter(name: string): IslandImporter | undefined {
+  return ISLAND_GLOBS[`../islands/${name}.ts`];
+}
 
 function readProps(el: HTMLElement): Record<string, unknown> {
   const script = el.querySelector<HTMLScriptElement>('script[data-island-props]');
@@ -25,14 +31,18 @@ async function hydrateIsland(el: HTMLElement, replayTarget?: HTMLElement | null)
     return;
   }
   const name = el.dataset.island;
-  if (!name || !(name in ISLANDS)) {
+  const load = name ? resolveImporter(name) : undefined;
+  if (!load) {
     return;
   }
+
   el.dataset.hydrating = '1';
   try {
-    const mod = await ISLANDS[name]();
-    mod.default(el, readProps(el));
+    const mod = await load();
+    const mount = mod.default as IslandMount;
+    mount(el, readProps(el));
     el.dataset.hydrated = '1';
+    // Replay the user's initial click after lazy hydration finishes so zero clicks are ever lost.
     if (replayTarget && el.contains(replayTarget)) {
       replayTarget.click();
     }

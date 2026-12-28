@@ -1,15 +1,21 @@
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   statSync,
   writeFileSync,
 } from 'node:fs';
-import { extname, join, relative, resolve } from 'node:path';
+import { basename, extname, join, relative, resolve } from 'node:path';
 import { brotliCompressSync, constants, gzipSync } from 'node:zlib';
 import less from 'less';
 import { build as viteBuild } from 'vite';
+import {
+  type BuildManifest,
+  type BundleBudget,
+  MANIFEST_SCHEMA_VERSION,
+} from '../src/shared/manifest.ts';
 
 interface ViteManifestEntry {
   file: string;
@@ -18,27 +24,13 @@ interface ViteManifestEntry {
   imports?: string[];
 }
 
-export interface BuildManifest {
-  islandLoaderUrl: string;
-  criticalCss: {
-    home: string;
-    about: string;
-    notFound: string;
-  };
-  bundleBudget: {
-    totalJsRawBytes: number;
-    totalJsGzipBytes: number;
-    totalJsBrotliBytes: number;
-    loaderGzipBytes: number;
-    loaderBrotliBytes: number;
-  };
-}
-
 const ROOT = resolve(import.meta.dirname, '..');
 const DIST_DIR = join(ROOT, 'dist');
 const CLIENT_DIR = join(DIST_DIR, 'client');
 const PUBLIC_DIR = join(ROOT, 'public');
 const STYLES_DIR = join(ROOT, 'src', 'styles');
+const BASE_STYLES_DIR = join(STYLES_DIR, 'base');
+const PAGE_STYLES_DIR = join(STYLES_DIR, 'pages');
 
 function minifyCss(css: string): string {
   return css
@@ -49,12 +41,40 @@ function minifyCss(css: string): string {
     .trim();
 }
 
-async function compileCriticalCss(files: string[]): Promise<string> {
-  const source = files.map((file) => readFileSync(join(STYLES_DIR, file), 'utf8')).join('\n');
+async function compileLessFiles(filePaths: string[]): Promise<string> {
+  const source = filePaths.map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
   const rendered = await less.render(source, {
-    paths: [STYLES_DIR],
+    paths: [STYLES_DIR, BASE_STYLES_DIR, PAGE_STYLES_DIR],
   });
   return minifyCss(rendered.css);
+}
+
+/**
+ * Auto-discovers `src/styles/base/*.less` and `src/styles/pages/*.less` to produce
+ * page-isolated minified critical CSS entries (`"base"` plus one entry per page file).
+ */
+async function buildCriticalCssMap(): Promise<Record<string, string>> {
+  const baseFiles = readdirSync(BASE_STYLES_DIR)
+    .filter((file) => file.endsWith('.less'))
+    .sort((a, b) => (a === 'common.less' ? -1 : b === 'common.less' ? 1 : a.localeCompare(b)))
+    .map((file) => join(BASE_STYLES_DIR, file));
+
+  const pageFiles = existsSync(PAGE_STYLES_DIR)
+    ? readdirSync(PAGE_STYLES_DIR)
+        .filter((file) => file.endsWith('.less'))
+        .sort()
+    : [];
+
+  const entries = await Promise.all([
+    compileLessFiles(baseFiles).then((css) => ['base', css] as const),
+    ...pageFiles.map((file) => {
+      const pageKey = basename(file, '.less');
+      const fullPath = join(PAGE_STYLES_DIR, file);
+      return compileLessFiles([...baseFiles, fullPath]).then((css) => [pageKey, css] as const);
+    }),
+  ]);
+
+  return Object.fromEntries(entries);
 }
 
 function copyPublicAssets(srcDir: string, destDir: string): void {
@@ -86,13 +106,11 @@ function collectFiles(dir: string): string[] {
   return files;
 }
 
-function precompressAssets(dir: string): {
-  totalJsRawBytes: number;
-  totalJsGzipBytes: number;
-  totalJsBrotliBytes: number;
-  loaderGzipBytes: number;
-  loaderBrotliBytes: number;
-} {
+/**
+ * Pre-compresses every static asset with Brotli (quality 11) and Gzip (level 9) at build time
+ * so the Rust server serves compressed bytes directly from RAM with zero runtime CPU cost.
+ */
+function precompressAssets(dir: string): BundleBudget {
   let totalJsRawBytes = 0;
   let totalJsGzipBytes = 0;
   let totalJsBrotliBytes = 0;
@@ -148,28 +166,21 @@ async function main(): Promise<void> {
     throw new Error('Could not find island-loader entry in Vite manifest');
   }
 
-  const [homeCss, aboutCss, notFoundCss] = await Promise.all([
-    compileCriticalCss(['common.less', 'header.less', 'home.less']),
-    compileCriticalCss(['common.less', 'header.less', 'about.less']),
-    compileCriticalCss(['common.less', 'header.less']),
-  ]);
-
+  const criticalCss = await buildCriticalCssMap();
   const bundleBudget = precompressAssets(CLIENT_DIR);
 
   const manifest: BuildManifest = {
+    schemaVersion: MANIFEST_SCHEMA_VERSION,
     islandLoaderUrl: `/${loaderEntry.file}`,
-    criticalCss: {
-      home: homeCss,
-      about: aboutCss,
-      notFound: notFoundCss,
-    },
+    criticalCss,
     bundleBudget,
   };
 
   writeFileSync(join(DIST_DIR, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
+  const pageCount = Object.keys(criticalCss).length;
   console.log(
-    `[build] Client islands built: total JS ${bundleBudget.totalJsRawBytes} B raw / ${bundleBudget.totalJsGzipBytes} B gzip / ${bundleBudget.totalJsBrotliBytes} B br (loader: ${bundleBudget.loaderGzipBytes} B gzip)`,
+    `[build] Client islands built (${pageCount} CSS bundles): total JS ${bundleBudget.totalJsRawBytes} B raw / ${bundleBudget.totalJsGzipBytes} B gzip / ${bundleBudget.totalJsBrotliBytes} B br (loader: ${bundleBudget.loaderGzipBytes} B gzip)`,
   );
 }
 

@@ -1,11 +1,16 @@
-import { effect, signal } from '../signals.ts';
+import { effect, signal } from '../runtime/signals.ts';
 
 export interface CounterProps {
   initialCount: number;
 }
 
+/**
+ * Interactive counter island (`data-island="home-counter"`, `data-hydrate="interaction"`).
+ * Hydrates lazily on first pointerover/focus/touch/click with zero lost first clicks.
+ */
 export default function mountCounter(root: HTMLElement, props: CounterProps): void {
-  const count = signal(Number.isFinite(props.initialCount) ? props.initialCount : 0);
+  const initial = Number.isFinite(props.initialCount) ? props.initialCount : 0;
+  const count = signal(initial);
   const incBtn = root.querySelector<HTMLButtonElement>('[data-action="inc"]');
   const decBtn = root.querySelector<HTMLButtonElement>('[data-action="dec"]');
   const resetBtn = root.querySelector<HTMLButtonElement>('[data-action="reset"]');
@@ -33,6 +38,6 @@ export default function mountCounter(root: HTMLElement, props: CounterProps): vo
   });
 
   resetBtn?.addEventListener('click', () => {
-    count.set(props.initialCount ?? 0);
+    count.set(initial);
   });
 }

@@ -2,6 +2,10 @@ export interface LiveMetricsProps {
   jsBudgetBytes: number;
 }
 
+/**
+ * Below-the-fold Web Vitals inspector (`data-island="home-metrics"`, `data-hydrate="visible"`).
+ * Hydrates via IntersectionObserver when scrolled near the viewport.
+ */
 export default function mountLiveMetrics(root: HTMLElement, props: LiveMetricsProps): void {
   const ttfbEl = root.querySelector<HTMLElement>('[data-metric="ttfb"]');
   const fcpEl = root.querySelector<HTMLElement>('[data-metric="fcp"]');
