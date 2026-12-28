@@ -1,4 +1,4 @@
-.PHONY: dev build start test lint lint-fix clean
+.PHONY: dev build start test lint lint-fix bench clean
 
 dev:
 	pnpm dev
@@ -18,5 +18,8 @@ lint:
 lint-fix:
 	pnpm lint:fix
 
+bench:
+	pnpm bench
+
 clean:
-	rm -rf dist target
+	rm -rf dist target benchmarks/.bin

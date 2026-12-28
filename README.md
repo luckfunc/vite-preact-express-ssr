@@ -136,6 +136,63 @@ Adding a new interactive island requires **zero edits** to `island-loader.ts`, `
 
 ---
 
+## Benchmarks
+
+Reproducible head-to-head benchmarks live in `benchmarks/` (strictly isolated from production code and dependencies), comparing this compiled native Rust SSR + Selective Islands server against an equivalent **Node.js + Express + Preact SSR** baseline (`benchmarks/baseline-express-preact/`) using a zero-dependency native HTTP/1.1 keep-alive load generator (`benchmarks/loadgen.rs`) and Headless Chrome CDP Web Vitals (`benchmarks/vitals.ts`).
+
+### Test Environment
+
+- **OS**: Linux 6.18.65 (`x86_64`)
+- **CPU**: Intel(R) Xeon(R) CPU @ 2.30GHz (4 cores)
+- **Rust**: `rustc 1.100.1` (`--release`, `lto = "thin"`, `mimalloc`, `TCP_NODELAY`)
+- **Node.js**: `v22.23.5` (Express 5 + `compression` + Preact 10 + `preact-render-to-string`)
+- **Load Profile**: 64 concurrent HTTP/1.1 keep-alive connections, 1s warmup + 5s measurement
+
+### Server-Side Throughput, Latency & Memory
+
+| Server | Route | Encoding | RPS | TTFB P50 | Latency P50 | Latency P95 | Latency P99 | RSS (MB) |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Rust SSR (streaming, uncached)** | `GET /` | `identity` | **43,333** | 1.38 ms | 1.41 ms | 2.56 ms | 3.89 ms | **18.5 MB** |
+| **Rust SSR (cached 0-JS)** | `GET /about` | `br` | **70,564** | 0.85 ms | 0.85 ms | 1.59 ms | 2.76 ms | **13.6 MB** |
+| **Rust SSR (cached 0-JS)** | `GET /about` | `identity` | **69,579** | 0.87 ms | 0.87 ms | 1.60 ms | 2.83 ms | **13.4 MB** |
+| **Rust SSR (zero-copy asset)** | `GET /assets/<loader>.js` | `br` | **72,373** | 0.84 ms | 0.84 ms | 1.54 ms | 2.56 ms | **13.1 MB** |
+| Express + Preact SSR (baseline) | `GET /` | `identity` | 2,018 | 30.44 ms | 30.44 ms | 40.95 ms | 47.66 ms | 120.2 MB |
+| Express + Preact SSR (baseline) | `GET /` | `br` | 1,716 | 37.16 ms | 37.16 ms | 47.75 ms | 52.71 ms | 124.2 MB |
+| Express + Preact SSR (baseline) | `GET /about` | `identity` | 2,534 | 24.88 ms | 24.89 ms | 30.90 ms | 34.56 ms | 124.1 MB |
+| Express + Preact SSR (baseline) | `GET /about` | `br` | 1,875 | 34.12 ms | 34.13 ms | 43.63 ms | 50.09 ms | 125.0 MB |
+
+> **Highlights**: **21.5× higher RPS** on uncached streaming SSR (`GET /`), **37.6× higher RPS** on compressed static SSR (`GET /about` `br`), **21–40× lower P50 latency**, and **~6.5–9× lower RSS memory footprint** (13–18.5 MB vs 120–125 MB), with 0 errors across all runs.
+
+### Client-Side & Payload Budgets
+
+| Target / Route | HTML Raw | HTML Gzip | HTML Brotli | Initial JS (Gzip) | Total JS Raw | Total JS Gzip | Total JS Brotli |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| **Rust SSR `/about` (0-JS)** | 5.06 KB | 2.11 KB | 1.67 KB | **0 B** | 0 B | **0 B** | **0 B** |
+| **Rust SSR `/` (Selective Islands)** | 11.29 KB | 3.61 KB | 2.97 KB | **1.54 KB** | 5.20 KB | **2.68 KB** | **2.30 KB** |
+| Express + Preact `/` (Full Hydration) | 7.17 KB | 2.29 KB | 1.85 KB | 6.28 KB | 15.40 KB | 6.28 KB | 5.68 KB |
+| Express + Preact `/about` (Full Hydration) | 4.02 KB | 1.62 KB | 1.25 KB | 6.28 KB | 15.40 KB | 6.28 KB | 5.68 KB |
+
+### Headless Chrome Web Vitals (Cold Load, Median of 3 Runs)
+
+| Target / Route | TTFB | FCP | DOMContentLoaded | JS Requests | JS Transfer |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| **Rust SSR `/about` (0-JS)** | **0.30 ms** | 56.00 ms | **23.20 ms** | **0** | **0 B** |
+| **Rust SSR `/` (Selective Islands)** | **0.20 ms** | 76.00 ms | **27.10 ms** | 4 | **3.42 KB** |
+| Express + Preact `/about` | 1.90 ms | 56.00 ms | 46.30 ms | 1 | 6.79 KB |
+| Express + Preact `/` | 2.20 ms | 60.00 ms | 48.00 ms | 1 | 6.79 KB |
+
+### Reproduce Locally
+
+```sh
+pnpm bench
+# or
+make bench
+```
+
+Optional environment overrides: `BENCH_CONNECTIONS=64`, `BENCH_WARMUP_SECS=1`, `BENCH_DURATION_SECS=5`.
+
+---
+
 ## Prerequisites & Commands
 
 - **Rust** (`rustc` + `cargo` 1.85+), **Node.js** `20.19+` or `22.12+`, **pnpm** `10+`
@@ -153,6 +210,7 @@ pnpm dev
 | `pnpm test` / `make test` | Run full build, Rust unit/integration tests (`cargo test`), and Node E2E + bundle budget tests |
 | `pnpm lint` / `make lint` | Run Biome, `cargo fmt --check`, and `cargo clippy --all-targets -- -D warnings` |
 | `pnpm lint:fix` / `make lint-fix` | Auto-format TypeScript/CSS (Biome) and Rust (`cargo fmt`) |
+| `pnpm bench` / `make bench` | Run head-to-head server, payload, and Chrome Web Vitals benchmarks against Express + Preact SSR |
 
 ### Endpoints
 

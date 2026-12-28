@@ -51,6 +51,9 @@ dist/
 # Rust build output
 target/
 
+# Compiled benchmark binaries
+benchmarks/.bin/
+
 # Optional npm cache directory
 .npm
 

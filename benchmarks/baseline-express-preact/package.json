@@ -1,0 +1,13 @@
+{
+  "name": "baseline-express-preact-ssr",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "compression": "^1.8.1",
+    "esbuild": "^0.25.5",
+    "express": "^5.1.0",
+    "preact": "^10.27.2",
+    "preact-render-to-string": "^6.6.1"
+  }
+}

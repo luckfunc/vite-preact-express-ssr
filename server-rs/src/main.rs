@@ -1,3 +1,4 @@
+use axum::serve::ListenerExt;
 use mimalloc::MiMalloc;
 use ssr_server::assets::AssetStore;
 use ssr_server::cache::RouteCache;
@@ -46,6 +47,12 @@ async fn run() -> Result<(), ServerError> {
         .port();
 
     println!("Server listening on http://localhost:{bound_port}");
+
+    // Disable Nagle's algorithm so multi-chunk streaming SSR flushes immediately without
+    // hitting the Linux 40ms TCP Delayed ACK stall between chunks.
+    let listener = listener.tap_io(|tcp_stream| {
+        let _ = tcp_stream.set_nodelay(true);
+    });
 
     axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())

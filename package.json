@@ -19,7 +19,8 @@
     "lint:js": "biome check .",
     "lint:rust": "cargo fmt --check && cargo clippy --all-targets -- -D warnings",
     "lint": "pnpm lint:js && pnpm lint:rust",
-    "lint:fix": "biome check --write . && cargo fmt"
+    "lint:fix": "biome check --write . && cargo fmt",
+    "bench": "tsx benchmarks/run.ts"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
