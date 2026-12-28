@@ -42,8 +42,11 @@ export async function collectPageStyles(
       throw new Error(`Could not load page dependency: ${requestUrl}`);
     }
     for (const dependency of result.deps ?? []) {
-      // Node loads external SSR dependencies. Vite rewrites local imports to paths or module URLs.
-      if (!dependency.startsWith('/') && !dependency.startsWith('.')) {
+      // Node loads external SSR dependencies; `/@id/` points to virtual modules without styles.
+      if (
+        dependency.startsWith('/@id/') ||
+        (!dependency.startsWith('/') && !dependency.startsWith('.'))
+      ) {
         continue;
       }
       const resolved = new URL(dependency, url);

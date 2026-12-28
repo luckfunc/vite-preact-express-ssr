@@ -10,6 +10,7 @@ export interface Stylesheet {
 }
 
 export interface PageAssets {
-  script: string;
+  script?: string;
+  preloads?: string[];
   styles: Stylesheet[];
 }

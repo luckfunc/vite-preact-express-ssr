@@ -43,6 +43,7 @@ jspm_packages/
 
 # TypeScript v1 declaration files
 *.d.ts
+!src/env.d.ts
 
 # Vite build output
 dist/

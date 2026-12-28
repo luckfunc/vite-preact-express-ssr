@@ -1,23 +1,18 @@
-import type { IslandDefinition } from './define-island.js';
+import type { HydrateStrategy, IslandDefinition } from './define-island.js';
 
-export function Island<Props extends object>({
-  of: { name, Component },
-  props,
-}: {
+interface IslandProps<Props extends object> {
   of: IslandDefinition<Props>;
   props: NoInfer<Props>;
-}) {
-  const json = JSON.stringify(props).replace(/</g, '\\u003c');
+  hydrate?: HydrateStrategy;
+}
+
+export function Island<Props extends object>(props: IslandProps<Props>) {
+  const { of, props: componentProps, hydrate = 'load' } = props;
+  const { name, Component } = of;
+
   return (
-    <>
-      <div data-island={name}>
-        <Component {...props} />
-      </div>
-      <script
-        type="application/json"
-        data-island-props=""
-        dangerouslySetInnerHTML={{ __html: json }}
-      />
-    </>
+    <div data-island={name} data-hydrate={hydrate} data-props={JSON.stringify(componentProps)}>
+      <Component {...componentProps} />
+    </div>
   );
 }

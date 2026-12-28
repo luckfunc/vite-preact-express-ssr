@@ -19,6 +19,9 @@ function Document({ seo, assets, children }: DocumentProps) {
         <title>{seo.title}</title>
         <meta name="description" content={seo.description} />
         {seo.canonical && <link rel="canonical" href={seo.canonical} />}
+        {assets.preloads?.map((href) => (
+          <link key={href} rel="modulepreload" href={href} />
+        ))}
         {assets.styles.map((style) => (
           <link key={style.href} rel="stylesheet" {...style} />
         ))}
@@ -31,6 +34,6 @@ function Document({ seo, assets, children }: DocumentProps) {
   );
 }
 
-export function renderDocument(props: DocumentProps) {
+export function renderDocument(props: DocumentProps): string {
   return `<!doctype html>${renderToString(<Document {...props} />)}`;
 }

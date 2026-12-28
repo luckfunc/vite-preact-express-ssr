@@ -12,7 +12,7 @@ export async function mergeSsrAssets(serverDirectory: string, clientDirectory: s
         await merge(name);
       } else if (
         entry.isFile() &&
-        !/\.(?:[cm]?js|map|css)$/i.test(entry.name) &&
+        !/\.(?:[cm]?js|map)$/i.test(entry.name) &&
         !/^(?:ssr-)?manifest\.json$/i.test(entry.name)
       ) {
         await mkdir(destination, { recursive: true });

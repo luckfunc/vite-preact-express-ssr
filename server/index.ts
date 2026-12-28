@@ -3,18 +3,25 @@ import express from 'express';
 import { outputDirectories } from '../pages.config.js';
 import { isProduction, port, root } from './env.js';
 import { handleError, notFound } from './middleware/errors.js';
+import { securityHeaders } from './middleware/security.js';
 import { healthRouter } from './routes/health.js';
 import { pagesRouter } from './routes/pages.js';
 
 const app = express();
 app.disable('x-powered-by');
+app.use(securityHeaders);
 app.use(healthRouter);
 
 const vite = isProduction ? undefined : (await import('./vite.js')).vite;
 if (vite) {
   app.use(vite.middlewares);
 } else {
-  app.use(express.static(path.join(root, outputDirectories.client), { index: false }));
+  const clientDir = path.join(root, outputDirectories.client);
+  app.use(
+    '/assets',
+    express.static(path.join(clientDir, 'assets'), { immutable: true, maxAge: '1y' }),
+  );
+  app.use(express.static(clientDir, { index: false, maxAge: '1d' }));
 }
 
 app.use(pagesRouter);

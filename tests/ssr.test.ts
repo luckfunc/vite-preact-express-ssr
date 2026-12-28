@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { readdir } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { test } from 'node:test';
 
@@ -56,6 +57,10 @@ for (const mode of ['development', 'production'] as const) {
     const health = await fetch(`${base}/health`);
     assert.equal(health.status, 200);
     assert.equal(await health.text(), 'ok');
+    assert.equal(health.headers.get('x-content-type-options'), 'nosniff');
+    assert.equal(health.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    assert.equal(health.headers.get('x-frame-options'), 'DENY');
+
     const favicon = await fetch(`${base}/favicon.ico`);
     assert.equal(favicon.status, 200);
     assert.match(
@@ -75,6 +80,7 @@ for (const mode of ['development', 'production'] as const) {
       assert.ok(html.startsWith('<!doctype html>'));
       assert.ok(html.includes(`<title>${title}</title>`));
       assert.match(html, /<link rel="icon" href="\/favicon\.ico"/);
+      assert.doesNotMatch(html, /<script type="speculationrules">/);
       assert.equal(html.includes('/@vite/client'), dev);
       assert.doesNotMatch(html, /\/@react-refresh/);
       assert.match(html, /stroke-width="2"/);
@@ -89,33 +95,64 @@ for (const mode of ['development', 'production'] as const) {
         }),
       );
       const pageCss = styles.join('\n');
-      assert.ok(pageCss.includes(css));
-      assert.match(pageCss, /box-sizing:\s*border-box/);
+      const commonIndex = pageCss.search(/box-sizing:\s*border-box/);
+      const pageIndex = pageCss.indexOf(css);
+      assert.ok(commonIndex >= 0, 'Expected shared base CSS');
+      assert.ok(pageIndex >= 0, `Expected page CSS ${css}`);
+      assert.ok(
+        commonIndex < pageIndex,
+        `Shared CSS should precede page CSS (${url}: common=${commonIndex}, page=${pageIndex})`,
+      );
+      assert.match(pageCss, /@view-transition/);
       for (const other of routes) {
         if (other.url !== url) {
           assert.ok(!pageCss.includes(other.css), `${url} loaded ${other.css}`);
         }
       }
       if (url === '/') {
-        assert.match(html, /data-island="home-counter"/);
+        assert.match(
+          html,
+          /data-island="\/src\/pages\/home\/islands\/counter\/index\.island\.tsx"/,
+        );
+        assert.match(html, /data-hydrate="load"/);
+        assert.match(html, /data-props="\{&quot;initialCount&quot;:0\}"/);
+        assert.doesNotMatch(html, /data-island-root|data-island-props/);
         assert.match(pageCss, /\.footer\s*\{/); // Footer is rendered only on the server.
+        assert.match(pageCss, /\.counter-button\s*\{/);
         if (dev) {
           const stylesheet = '/src/pages/home/components/footer/style.less?direct';
           assert.ok(links.some(([, href]) => href === stylesheet));
         }
-        assert.match(html, /<button type="button">Count: 0<\/button>/);
-        const data = html.match(
-          /<script type="application\/json" data-island-props(?:="")?>([^<]+)<\/script>/,
-        )?.[1];
-        assert.ok(data);
-        assert.deepEqual(JSON.parse(data), { initialCount: 0 });
+        assert.match(
+          html,
+          /<div data-island="[^"]+"[^>]*><button type="button" class="counter-button">Count: 0<\/button><\/div>/,
+        );
         const script = [...html.matchAll(/<script type="module" src="([^"]+)"/g)].at(-1)?.[1];
         assert.ok(script);
         const asset = await fetch(new URL(script, base));
         assert.equal(asset.status, 200);
         assert.match(asset.headers.get('content-type') ?? '', /javascript/);
+
+        if (!dev) {
+          assert.match(asset.headers.get('cache-control') ?? '', /immutable/);
+          const body = await asset.arrayBuffer();
+          assert.ok(
+            body.byteLength < 6_000,
+            `Client runtime chunk should stay tiny (lazy Preact), got ${body.byteLength} B`,
+          );
+        }
       } else {
         assert.doesNotMatch(html, /data-island=/);
+        if (!dev) {
+          // Pure static page ships zero executable JavaScript and emits no JS stub file.
+          assert.doesNotMatch(html, /<script type="module"/);
+          assert.match(response.headers.get('cache-control') ?? '', /max-age=60/);
+          const emittedAssets = await readdir('dist/client/assets');
+          assert.ok(
+            !emittedAssets.some((file) => file.startsWith('about-') && file.endsWith('.js')),
+            `Zero-JS page should not emit a JS stub: ${emittedAssets.join(', ')}`,
+          );
+        }
       }
     }
   });

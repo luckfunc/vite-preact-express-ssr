@@ -1,4 +1,5 @@
 import { useState } from 'preact/hooks';
+import islandId from 'virtual:island-id';
 import { defineIsland } from '../../../../runtime/define-island.js';
 import './style.less';
 
@@ -9,10 +10,14 @@ export interface CounterProps {
 function Counter({ initialCount }: CounterProps) {
   const [count, setCount] = useState(initialCount);
   return (
-    <button type="button" onClick={() => setCount((current) => current + 1)}>
+    <button
+      type="button"
+      className="counter-button"
+      onClick={() => setCount((current) => current + 1)}
+    >
       Count: {count}
     </button>
   );
 }
 
-export const counterIsland = defineIsland('home-counter', Counter);
+export default defineIsland(islandId, Counter);

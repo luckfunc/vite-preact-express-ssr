@@ -8,12 +8,20 @@ export interface PageProps {
 
 export type PageName = keyof PageProps;
 
+export interface PageConfig {
+  server: string;
+  /** Set true for pages that render one or more `<Island>` components. */
+  islands?: boolean;
+}
+
 export const outputDirectories = {
   client: 'dist/client',
   server: 'dist/server',
 };
 
-export const pages = {
-  home: { client: '/src/pages/home/client.tsx', server: '/src/pages/home/server.tsx' },
-  about: { client: '/src/pages/about/client.tsx', server: '/src/pages/about/server.tsx' },
-} satisfies Record<PageName, { client: string; server: string }>;
+export const clientEntry = '/src/runtime/client.ts';
+
+export const pages: Record<PageName, PageConfig> = {
+  home: { server: '/src/pages/home/server.tsx', islands: true },
+  about: { server: '/src/pages/about/server.tsx' },
+};
